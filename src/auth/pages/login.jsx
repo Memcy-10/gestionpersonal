@@ -29,6 +29,10 @@ const OPCIONES = [
 
 const DIGITOS = 6;
 
+function serializarCasillas(digitos) {
+  return digitos.map((digito) => digito || " ").join("").slice(0, DIGITOS);
+}
+
 // Título, subtítulo y textos del botón según el modo (sin repeticiones).
 const TEXTOS = {
   login: {
@@ -119,6 +123,7 @@ export default function LogIn() {
     setError("");
     setNotice("");
     setShowResend(false);
+    const codigoLimpio = codigo.replace(/\s/g, "");
 
     if (!correo.trim()) {
       setError("Ingresa tu correo electrónico.");
@@ -128,8 +133,8 @@ export default function LogIn() {
       setError("Ingresa tu nombre.");
       return;
     }
-    if (mode === "verify" && !codigo.trim()) {
-      setError("Ingresa el código de verificación.");
+    if (mode === "verify" && codigoLimpio.length !== DIGITOS) {
+      setError(`Ingresa los ${DIGITOS} dígitos del código de verificación.`);
       return;
     }
     if (mode === "register" && !(
@@ -152,7 +157,7 @@ export default function LogIn() {
       const payload = mode === "register"
         ? { correo: correo.trim(), password, nombre: nombre.trim() }
         : mode === "verify"
-          ? { correo: correo.trim(), codigo: codigo.trim() }
+          ? { correo: correo.trim(), codigo: codigoLimpio }
           : { correo: correo.trim(), password };
       const response = await apiFetch(authEndpoint(path), {
         method: "POST",
@@ -323,7 +328,8 @@ export default function LogIn() {
                 placeholder="Tu nombre"
                 autoCapitalize="words"
                 autoCorrect={false}
-                autoComplete="name"
+                autoComplete={Platform.OS === "android" ? "off" : "name"}
+                importantForAutofill={Platform.OS === "android" ? "no" : undefined}
                 textContentType="name"
                 returnKeyType="done"
               />
@@ -340,7 +346,8 @@ export default function LogIn() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              autoComplete="email"
+              autoComplete={Platform.OS === "android" ? "off" : "email"}
+              importantForAutofill={Platform.OS === "android" ? "no" : undefined}
               textContentType="emailAddress"
               returnKeyType={mode === "verify" ? "go" : "done"}
               onSubmitEditing={mode === "verify" ? submit : undefined}
@@ -359,7 +366,10 @@ export default function LogIn() {
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}
-                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  autoComplete={Platform.OS === "android"
+                    ? "off"
+                    : mode === "register" ? "new-password" : "current-password"}
+                  importantForAutofill={Platform.OS === "android" ? "no" : undefined}
                   textContentType={mode === "register" ? "newPassword" : "password"}
                   returnKeyType="go"
                   onSubmitEditing={submit}
@@ -637,8 +647,7 @@ function CasillasCodigo({ valor, onChange, error, editable }) {
   const [enfocado, setEnfocado] = useState(-1);
 
   const digitos = useMemo(() => {
-    const limpio = valor.replace(/\D/g, "").split("");
-    return Array.from({ length: DIGITOS }, (_, indice) => limpio[indice] || "");
+    return Array.from({ length: DIGITOS }, (_, indice) => (valor[indice] || "").trim());
   }, [valor]);
 
   function aplicar(indice, texto) {
@@ -649,14 +658,14 @@ function CasillasCodigo({ valor, onChange, error, editable }) {
       for (let i = 0; i < limpio.length && indice + i < DIGITOS; i += 1) {
         siguiente[indice + i] = limpio[i];
       }
-      onChange(siguiente.join("").slice(0, DIGITOS));
+      onChange(serializarCasillas(siguiente));
       const destino = Math.min(indice + limpio.length, DIGITOS - 1);
       refs.current[destino]?.focus();
       return;
     }
 
     siguiente[indice] = limpio;
-    onChange(siguiente.join("").slice(0, DIGITOS));
+    onChange(serializarCasillas(siguiente));
     if (limpio && indice < DIGITOS - 1) {
       refs.current[indice + 1]?.focus();
     }
