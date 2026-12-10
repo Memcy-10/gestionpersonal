@@ -1,0 +1,36 @@
+workflows:
+  android-private-apk:
+    name: Android private test APK
+    max_build_duration: 120
+    instance_type: linux_x2
+    environment:
+      node: lts
+      java: 17
+      android_signing:
+        - gestionpersonal_test
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      cancel_previous_builds: true
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $CM_BUILD_DIR/node_modules
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+      - name: Configure Android SDK path
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+      - name: Build signed release APK
+        script: |
+          export EXPO_PUBLIC_AUTH_URL="$(node -e 'process.stdout.write(require("./eas.json").build.preview.env.EXPO_PUBLIC_AUTH_URL)')"
+          export EXPO_PUBLIC_GESTION_URL="$(node -e 'process.stdout.write(require("./eas.json").build.preview.env.EXPO_PUBLIC_GESTION_URL)')"
+          export EXPO_PUBLIC_REPORTES_URL="$(node -e 'process.stdout.write(require("./eas.json").build.preview.env.EXPO_PUBLIC_REPORTES_URL)')"
+          cd android
+          ./gradlew --no-daemon --max-workers=2 assembleRelease
+    artifacts:
+      - android/app/build/outputs/apk/release/*.apk
