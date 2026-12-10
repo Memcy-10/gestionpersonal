@@ -1,21 +1,11 @@
 workflows:
   android-private-apk:
     name: Android private test APK
-    max_build_duration: 120
+    max_build_duration: 60
     instance_type: linux_x2
     environment:
-      node: lts
+      node: 24.15.0
       java: 17
-      android_signing:
-        - gestionpersonal_test
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: main
-          include: true
-          source: true
-      cancel_previous_builds: true
     cache:
       cache_paths:
         - $HOME/.gradle/caches
@@ -25,7 +15,22 @@ workflows:
         script: npm ci
       - name: Configure Android SDK path
         script: echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
-      - name: Build signed release APK
+      - name: Create temporary debug signing key if needed
+        script: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -noprompt -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storetype JKS \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Build debug-signed release APK
         script: |
           export EXPO_PUBLIC_AUTH_URL="$(node -e 'process.stdout.write(require("./eas.json").build.preview.env.EXPO_PUBLIC_AUTH_URL)')"
           export EXPO_PUBLIC_GESTION_URL="$(node -e 'process.stdout.write(require("./eas.json").build.preview.env.EXPO_PUBLIC_GESTION_URL)')"

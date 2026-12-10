@@ -97,35 +97,12 @@ android {
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
-    signingConfigs {
-        release {
-            if (System.getenv('CI') == 'true') {
-                def cmKeystorePath = System.getenv('CM_KEYSTORE_PATH')
-                def cmKeystorePassword = System.getenv('CM_KEYSTORE_PASSWORD')
-                def cmKeyAlias = System.getenv('CM_KEY_ALIAS')
-                def cmKeyPassword = System.getenv('CM_KEY_PASSWORD')
-
-                if (!cmKeystorePath || !cmKeystorePassword || !cmKeyAlias || !cmKeyPassword) {
-                    throw new GradleException('Configure the Android keystore in Codemagic before building release.')
-                }
-
-                storeFile file(cmKeystorePath)
-                storePassword cmKeystorePassword
-                keyAlias cmKeyAlias
-                keyPassword cmKeyPassword
-            }
-        }
-    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            if (System.getenv('CI') == 'true') {
-                signingConfig signingConfigs.release
-            } else {
-                signingConfig signingConfigs.debug
-            }
+            signingConfig signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
