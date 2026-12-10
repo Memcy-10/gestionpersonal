@@ -72,8 +72,6 @@ export default function LogIn() {
   const [cargandoProvider, setCargandoProvider] = useState(null);
 
   const entrar = useRef(new Animated.Value(0)).current;
-  const refCorreo = useRef(null);
-  const refPassword = useRef(null);
 
   useEffect(() => {
     if (reducido) {
@@ -327,8 +325,7 @@ export default function LogIn() {
                 autoCorrect={false}
                 autoComplete="name"
                 textContentType="name"
-                returnKeyType="next"
-                onSubmitEditing={() => refCorreo.current?.focus()}
+                returnKeyType="done"
               />
             ) : null}
 
@@ -345,9 +342,8 @@ export default function LogIn() {
               autoCorrect={false}
               autoComplete="email"
               textContentType="emailAddress"
-              inputRef={refCorreo}
-              returnKeyType={mode === "verify" ? "go" : "next"}
-              onSubmitEditing={() => (mode === "verify" ? submit() : refPassword.current?.focus())}
+              returnKeyType={mode === "verify" ? "go" : "done"}
+              onSubmitEditing={mode === "verify" ? submit : undefined}
             />
 
             {mode !== "verify" ? (
@@ -365,7 +361,6 @@ export default function LogIn() {
                   autoCorrect={false}
                   autoComplete={mode === "register" ? "new-password" : "current-password"}
                   textContentType={mode === "register" ? "newPassword" : "password"}
-                  inputRef={refPassword}
                   returnKeyType="go"
                   onSubmitEditing={submit}
                 />
